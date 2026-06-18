@@ -51,6 +51,34 @@ for (const pgVersion of POSTGRES_VERSIONS) {
     );
 
     test(
+      "add deferrable initially deferred unique constraint",
+      withDb(pgVersion, async (db) => {
+        await roundtripFidelityTest({
+          mainSession: db.main,
+          branchSession: db.branch,
+          initialSetup: `
+          CREATE SCHEMA test_schema;
+          CREATE TABLE test_schema.items (
+            id integer PRIMARY KEY,
+            code text NOT NULL
+          );
+        `,
+          testSql: `
+          ALTER TABLE test_schema.items
+            ADD CONSTRAINT uq_items_code
+            UNIQUE (code)
+            DEFERRABLE INITIALLY DEFERRED;
+        `,
+          assertSqlStatements: (sqlStatements) => {
+            expect(sqlStatements).toContain(
+              "ALTER TABLE test_schema.items ADD CONSTRAINT uq_items_code UNIQUE (code) DEFERRABLE INITIALLY DEFERRED",
+            );
+          },
+        });
+      }),
+    );
+
+    test(
       "add check constraint",
       withDb(pgVersion, async (db) => {
         await roundtripFidelityTest({
